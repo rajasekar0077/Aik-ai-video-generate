@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text-to-Video Generator</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { color: #333; }
+        form { margin: 20px 0; }
+        input, textarea { width: 100%; padding: 8px; margin: 5px 0; }
+        button { background: #007bff; color: white; padding: 10px; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Text-to-Video Generator</h1>
+        <p>Create videos from text using AI</p>
+
+        <form id="videoForm">
+            <div>
+                <label for="textPrompt">Image Prompt *</label>
+                <textarea id="textPrompt" placeholder="Describe what image you want generated" rows="3" required></textarea>
+            </div>
+
+            <div>
+                <label for="description">Video Description/Narration *</label>
+                <textarea id="description" placeholder="Enter the text to be converted to speech" rows="4" required></textarea>
+            </div>
+
+            <div>
+                <label for="videoName">Video Name (Optional)</label>
+                <input type="text" id="videoName" placeholder="e.g., my_first_video">
+            </div>
+
+            <button type="submit">✨ Generate Video</button>
+        </form>
+
+        <div id="statusContainer" style="display: none;">
+            <p id="statusMessage">Processing your video...</p>
+        </div>
+
+        <div id="resultContainer" style="display: none;">
+            <div id="successAlert" style="display: none;">
+                <h3>✅ Video Created Successfully!</h3>
+                <p id="successMessage"></p>
+                <a href="#" id="downloadBtn">⬇️ Download Video</a>
+            </div>
+
+            <div id="errorAlert" style="display: none;">
+                <h3>❌ Error</h3>
+                <p id="errorMessage"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('videoForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const textPrompt = document.getElementById('textPrompt').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const videoName = document.getElementById('videoName').value.trim();
+
+            if (!textPrompt || !description) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            document.getElementById('statusContainer').style.display = 'block';
+            document.getElementById('statusMessage').textContent = 'Generating your video... This may take 2-5 minutes.';
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text_prompt: textPrompt, description: description, video_name: videoName })
+                });
+
+                const data = await response.json();
+
+                document.getElementById('statusContainer').style.display = 'none';
+                document.getElementById('resultContainer').style.display = 'block';
+
+                if (data.success) {
+                    document.getElementById('successAlert').style.display = 'block';
+                    document.getElementById('errorAlert').style.display = 'none';
+                    document.getElementById('successMessage').textContent = data.message;
+                    document.getElementById('downloadBtn').href = `/download/${data.video_name}`;
+                } else {
+                    document.getElementById('errorAlert').style.display = 'block';
+                    document.getElementById('successAlert').style.display = 'none';
+                    document.getElementById('errorMessage').textContent = data.message;
+                }
+            } catch (error) {
+                document.getElementById('statusContainer').style.display = 'none';
+                document.getElementById('resultContainer').style.display = 'block';
+                document.getElementById('errorAlert').style.display = 'block';
+                document.getElementById('successAlert').style.display = 'none';
+                document.getElementById('errorMessage').textContent = `Error: ${error.message}`;
+            }
+        });
+    </script>
+</body>
+</html>
